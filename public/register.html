@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register</title>
+  <style>
+    body {
+     margin:0; 
+     height:100vh; 
+     display:flex; 
+     align-items:center; 
+     justify-content:center; 
+     font-family:Arial,sans-serif; 
+     background:linear-gradient(135deg,#74ebd5,#acb6e5);
+     }
+    .register-box { 
+     background:white; 
+     padding:30px 40px; 
+     border-radius:12px; 
+     width:320px; 
+     box-shadow:0 10px 25px rgba(0,0,0,0.2); 
+     text-align:center;
+     }
+    .register-box input { 
+     width:100%; 
+     padding:10px; 
+     margin:10px 0; 
+     border-radius:8px; 
+     border:1px solid #ccc; }
+    .register-box button { 
+        width:100%; 
+        padding:10px; 
+        background:#6c63ff; 
+        color:white; 
+        border:none; 
+        border-radius:8px; 
+        cursor:pointer;
+     }
+    .register-box a { 
+        color:#6c63ff; 
+        text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="register-box">
+    <h2>Register</h2>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <input id="confirmPassword" type="password" placeholder="Confirm Password">
+    <button onclick="register()">Sign Up</button>
+    <p>Already have an account? <a href="/login.html">Login</a></p>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:3000/api";
+
+    async function register() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const confirmPassword = document.getElementById("confirmPassword").value.trim();
+
+      if (!email || !password || !confirmPassword) return alert("Please fill all fields");
+      if (password !== confirmPassword) return alert("Passwords do not match");
+
+      try {
+        const res = await fetch(`${API_URL}/auth/signup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert("Registration successful! Please login.");
+          window.location.href = "/login.html";
+        } else {
+          alert(data.error || "Registration failed");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Error connecting to server");
+      }
+    }
+  </script>
+</body>
+</html>
+

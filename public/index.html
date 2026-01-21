@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>To Do List</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #acb6e5);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .header {
+      text-align: center;
+      margin-top: 40px;
+
+    }
+
+    .logout-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: #f44336;
+      color: white;
+    }
+
+    .top-actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 1px solid #333;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      background: #4caf50;
+      color: white;
+    }
+
+
+    #todo-item-container {
+      margin-top: 30px;
+      width: 420px;
+      margin-bottom: 120px;
+    }
+
+    .todo-item {
+      padding: 12px 18px;
+      border: 1px solid black;
+      border-radius: 25px;
+      margin-bottom: 12px;
+      background: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      gap: 10px;
+    }
+
+    .todo-item.completed {
+      background-color: #d4edda;
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
+
+    .actions button {
+      margin-left: 5px;
+    }
+
+    .delete-btn {
+      background: #f44336;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .edit-btn {
+      background: #bcc6d1;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .todo-add-container {
+      margin-top: 40px;
+      display: flex;
+      gap: 15px;
+     
+    }
+
+
+    input {
+      padding: 8px 15px;
+      width: 220px;
+    }
+
+    button {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .complete-btn {
+      background: #4caf50;
+      color: white;
+    }
+
+    .uncomplete-btn {
+      background: #ff9800;
+      color: white;
+    }
+
+    .todo-time {
+      font-size: 12px;
+      color: #555;
+      margin-top: 4px;
+    }
+    
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <h1>Simple To Do App</h1>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+
+    <div class="top-actions">
+      <button class="tab-btn" onclick="showCompleted()">Complete Task</button>
+      <button class="tab-btn" onclick="showUncompleted()">Uncomplete Task</button>
+      <button class="tab-btn" onclick="showAll()">Show All</button>
+    </div>
+  </div>
+  
+  <div class="todo-add-container">
+    <input id="todoinput" placeholder="Add a new task">
+    <button onclick="addTodo()">ADD</button>
+  </div>
+
+  <div id="todo-item-container"></div>
+
+  <script>
+    const API_URL = "/api";
+    const token = localStorage.getItem("token");
+    let viewMode = "all";
+
+    if (!token) window.location.href = "/login.html";
+
+    //  LOAD TODOS 
+    async function loadTodos() {
+      const res = await fetch(`${API_URL}/todos`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const todos = await res.json();
+      const container = document.getElementById("todo-item-container");
+      container.innerHTML = "";
+
+      todos.forEach(todo => {
+
+        if (viewMode === "completed" && !todo.completed) return;
+        if (viewMode === "uncompleted" && todo.completed) return;
+
+        const div = document.createElement("div");
+        div.className = "todo-item";
+        if (todo.completed) div.classList.add("completed");
+
+        // Toggle complete on click
+        div.onclick = async () => {
+          await fetch(`${API_URL}/todos/${todo._id}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ completed: !todo.completed })
+          });
+          loadTodos();
+        };
+
+        const date = new Date(todo.createdAt);
+        const formattedTime = date.toLocaleString();
+
+        div.innerHTML = `
+  <div>
+    <div>${todo.completed ? "✔️ " : ""}${todo.text}</div>
+    <div class="todo-time">${formattedTime}</div>
+  </div>
+  <div class="actions">
+    <button class="edit-btn" onclick="editTodo(event, '${todo._id}', '${todo.text}')">✏️</button>
+    <button class="delete-btn" onclick="deleteTodo(event, '${todo._id}')">X</button>
+  </div>
+`;
+
+
+        container.appendChild(div);
+      });
+    }
+
+    //ADD 
+    async function addTodo() {
+      const text = todoinput.value.trim();
+      if (!text) return;
+
+      await fetch(`${API_URL}/todos`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          text,
+          createdAt: new Date()
+        })
+      });
+
+      todoinput.value = "";
+      loadTodos();
+    }
+
+
+    //EDIT 
+    async function editTodo(event, id, oldText) {
+      event.stopPropagation();
+
+      const newText = prompt("Edit task:", oldText);
+      if (!newText || newText.trim() === "") return;
+
+      await fetch(`${API_URL}/todos/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ text: newText })
+      });
+
+      loadTodos();
+    }
+
+    //DELETE 
+    async function deleteTodo(event, id) {
+      event.stopPropagation();
+
+      await fetch(`${API_URL}/todos/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      loadTodos();
+    }
+
+    //  FILTER 
+    function showCompleted() {
+      viewMode = "completed";
+      loadTodos();
+    }
+
+    function showUncompleted() {
+      viewMode = "uncompleted";
+      loadTodos();
+    }
+
+    function showAll() {
+      viewMode = "all";
+      loadTodos();
+    }
+
+    function logout() {
+      localStorage.removeItem("token");
+      window.location.href = "/login.html";
+    }
+
+    loadTodos();
+  </script>
+
+</body>
+
+</html>
