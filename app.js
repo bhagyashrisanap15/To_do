@@ -16,13 +16,12 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/api/todos", require("./routers/todoRoutes"));
 app.use("/api/auth", require("./routers/authRoutes"));
 
-// database
+
 mongoose
-  .connect(process.env.MONGODB_URI) // ✅ FIX HERE
+  .connect(process.env.MONGODB_URI) 
   .then(() => console.log("MongoDB connected"))
   .catch(err => console.error("MongoDB error:", err));
 
-// server
 app.listen(3000, () => {
   console.log("Server running on http://localhost:3000");
 });
